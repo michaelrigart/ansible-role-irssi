@@ -1,3 +1,16 @@
-- hosts: all
+---
+- name: Test the irssi role with its defaults
+  hosts: all
+  become: true
   roles:
-    - { role: ../../ansible-role-irssi, become: true }
+    - role: irssi
+  post_tasks:
+    - name: List the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check that the default packages are installed
+      ansible.builtin.assert:
+        that: item in ansible_facts.packages
+      loop:
+        - irssi
+        - irssi-scripts

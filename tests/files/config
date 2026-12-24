@@ -1,0 +1,3 @@
+settings = {
+  core = { real_name = "tester"; };
+};
