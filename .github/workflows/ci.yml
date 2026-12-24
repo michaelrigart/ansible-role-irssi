@@ -1,0 +1,68 @@
+---
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  ANSIBLE_CORE_VERSION: "2.21.3"
+  ANSIBLE_LINT_VERSION: "26.11.1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Syntax check and lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the role
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install ansible-core and ansible-lint
+        run: |
+          python3 -m venv "$HOME/ansible"
+          "$HOME/ansible/bin/pip" install \
+            "ansible-core==$ANSIBLE_CORE_VERSION" "ansible-lint==$ANSIBLE_LINT_VERSION"
+          echo "$HOME/ansible/bin" >> "$GITHUB_PATH"
+
+      - name: Check the syntax
+        run: >-
+          tests/strict.sh ansible-playbook -i tests/inventory --syntax-check
+          tests/test.yml tests/full.yml
+
+      - name: Lint
+        run: tests/strict.sh ansible-lint
+
+  converge:
+    name: Run the role on ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:24.04
+          - debian:13
+    steps:
+      - name: Check out the role
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install ansible-core and create the test user
+        run: |
+          apt-get update
+          apt-get install --yes python3-apt python3-venv
+          python3 -m venv /opt/ansible
+          /opt/ansible/bin/pip install "ansible-core==$ANSIBLE_CORE_VERSION"
+          echo /opt/ansible/bin >> "$GITHUB_PATH"
+          useradd --create-home tester
+
+      - name: Run the role twice with its defaults
+        run: tests/converge.sh tests/test.yml
+
+      - name: Run the role twice with every variable set
+        run: tests/converge.sh tests/full.yml
