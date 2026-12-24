@@ -1,0 +1,118 @@
+---
+- name: Test the irssi role with every variable set
+  hosts: all
+  become: true
+  vars:
+    irssi_packages:
+      - irssi
+      - [irssi-scripts, bitlbee]
+    irssi_config_directories:
+      - skipped: true
+      - owner: tester
+        group: tester
+        base_path: /home/tester
+        directories:
+          - name: .irssi
+            mode: "0700"
+          - name: .irssi/scripts
+            mode: "0755"
+          - name: .irssi/scripts/autorun
+            mode: "0755"
+    irssi_config_files:
+      - skipped: true
+      - owner: tester
+        group: tester
+        base_path: /home/tester/.irssi
+        files:
+          - name: config
+            mode: "0640"
+          - name: scripts/hello.pl
+            mode: "0644"
+    irssi_autorun_files:
+      - skipped: true
+      - base_path: /home/tester/.irssi/scripts
+        files:
+          - hello.pl
+    irssi_bitlbee_config: bitlbee.conf
+  roles:
+    - role: irssi
+  post_tasks:
+    - name: List the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check that the packages are installed
+      ansible.builtin.assert:
+        that: item in ansible_facts.packages
+      loop:
+        - irssi
+        - irssi-scripts
+        - bitlbee
+
+    - name: Read the directories
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+      loop:
+        - path: /home/tester/.irssi
+          mode: "0700"
+        - path: /home/tester/.irssi/scripts
+          mode: "0755"
+        - path: /home/tester/.irssi/scripts/autorun
+          mode: "0755"
+      register: test_directories
+
+    - name: Check the directories
+      ansible.builtin.assert:
+        that:
+          - item.stat.isdir
+          - item.stat.pw_name == 'tester'
+          - item.stat.gr_name == 'tester'
+          - item.stat.mode == item.item.mode
+      loop: "{{ test_directories.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+
+    - name: Read the files
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        follow: false
+      loop:
+        - path: /home/tester/.irssi/config
+          source: config
+          owner: tester
+          group: tester
+          mode: "0640"
+        - path: /home/tester/.irssi/scripts/hello.pl
+          source: scripts/hello.pl
+          owner: tester
+          group: tester
+          mode: "0644"
+        - path: /etc/bitlbee/bitlbee.conf
+          source: bitlbee.conf
+          owner: root
+          group: bitlbee
+          mode: "0640"
+      register: test_files
+
+    - name: Check the files
+      ansible.builtin.assert:
+        that:
+          - item.stat.isreg
+          - item.stat.pw_name == item.item.owner
+          - item.stat.gr_name == item.item.group
+          - item.stat.mode == item.item.mode
+          - item.stat.checksum == lookup('ansible.builtin.file', item.item.source, rstrip=false) | hash('sha1')
+      loop: "{{ test_files.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+
+    - name: Read the autorun link
+      ansible.builtin.stat:
+        path: /home/tester/.irssi/scripts/autorun/hello.pl
+        follow: false
+      register: test_link
+
+    - name: Check the autorun link
+      ansible.builtin.assert:
+        that:
+          - test_link.stat.islnk
+          - test_link.stat.lnk_target == '/home/tester/.irssi/scripts/hello.pl'
