@@ -3,6 +3,12 @@ Ansible irssi Role
 
 An ansible role for installing and configuring irssi
 
+Requirements
+------------
+
+- Ubuntu 24.04 or Debian 13
+- ansible-core 2.21 or newer
+
 Role Variables
 --------------
 
@@ -45,6 +51,17 @@ irssi_autorun_files: dictionary
     files:
       - screen_away.pl
       - fnotify.pl
+irssi_bitlbee_config: file to install as /etc/bitlbee/bitlbee.conf. Empty (the default) skips it
+```
+
+The role does not install bitlbee by itself. To configure it, add the package too:
+
+```yaml
+irssi_packages:
+  - irssi
+  - irssi-scripts
+  - bitlbee
+irssi_bitlbee_config: bitlbee.conf
 ```
 
 Example Playbook
@@ -54,6 +71,30 @@ Example Playbook
     - hosts: servers
       roles:
          - { role: MichaelRigart.irssi, become: true }
+```
+
+Upgrading
+---------
+
+- `bitlbee.conf` is only installed when `irssi_bitlbee_config` names a file. Before, the role always
+  tried to install it, and failed.
+- Only Ubuntu 24.04, Debian 13 and ansible-core 2.21 or newer are supported.
+
+Tests
+-----
+
+```sh
+tests/strict.sh ansible-playbook -i tests/inventory --syntax-check tests/test.yml tests/full.yml
+tests/strict.sh ansible-lint
+```
+
+`tests/converge.sh` runs a playbook twice and fails when the second run changes something. It installs
+packages on the machine it runs on, so use a throwaway container, as root. `tests/full.yml` needs a
+user named `tester`.
+
+```sh
+tests/converge.sh tests/test.yml
+tests/converge.sh tests/full.yml
 ```
 
 License
