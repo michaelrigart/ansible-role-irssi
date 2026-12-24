@@ -72,7 +72,8 @@ Measured on 2026-12-24 with ansible-core 2.21, in Ubuntu 24.04 and Debian 13 con
   the path instead of the whole item. The shape of the variables does not change.
 - The bitlbee step becomes `ansible.builtin.copy` with `src: "{{ irssi_bitlbee_config }}"` to
   `/etc/bitlbee/bitlbee.conf`, owner `root`, group `bitlbee`, mode `0640`, only when the variable is
-  not empty. It notifies the restart handler, now named "Restart bitlbee".
+  not empty. It notifies the restart handler, which is now named "Restart bitlbee" and still listens
+  to `irssi_restart_bitlbee`, so a playbook that notifies the old name keeps working.
 
 ### Changes a user of the role can see
 
@@ -84,8 +85,6 @@ These also go in the README.
    `bitlbee` group the file needs.
 2. **Supported versions:** Ubuntu 24.04, Debian 13 and ansible-core 2.21 or newer, where the
    metadata used to claim all versions and Ansible 2.2.
-3. **Handler name:** `irssi_restart_bitlbee` becomes "Restart bitlbee". Its task always failed
-   before it could notify the handler.
 
 `irssi_packages`, `irssi_config_directories`, `irssi_config_files` and `irssi_autorun_files` keep
 their names, shapes and defaults.
@@ -100,9 +99,12 @@ the checkout's folder name. The license stays as written.
 
 - `tests/roles/irssi` is a symlink to the repository root, so the playbooks always test the checkout
   they are in.
-- `tests/test.yml` runs the role with its defaults. `tests/full.yml` sets every variable, bitlbee
-  included, from small files in `tests/files/`, and then asserts that a config file, an autorun link
-  and `bitlbee.conf` are in place with the expected owner and mode.
+- `tests/test.yml` runs the role with its defaults, then asserts that `irssi` and `irssi-scripts` are
+  installed.
+- `tests/full.yml` sets every variable, bitlbee included, from small files in `tests/files/`, then
+  asserts the result of each step: the packages are installed, and a directory, a config file, an
+  autorun link and `bitlbee.conf` are in place with the expected owner and mode (for the link, the
+  expected target).
 - `tests/converge.sh` runs one playbook twice and fails on a failed task, on an Ansible deprecation
   warning, or when the second run does not report `changed=0`. CI and a local container use the same
   script.
@@ -112,8 +114,8 @@ the checkout's folder name. The license stays as written.
 
 `.github/workflows/ci.yml` runs on `pull_request` with read-only permissions and two jobs:
 
-- **lint:** the syntax check of both playbooks, failing on an Ansible deprecation warning, then
-  `ansible-lint`.
+- **lint:** the syntax check of both playbooks, then `ansible-lint`. Either one fails the job when it
+  prints an Ansible deprecation warning, also when it exits successfully.
 - **converge:** a matrix of the `ubuntu:24.04` and `debian:13` containers. Each installs
   ansible-core in a virtual environment, creates the test user and runs `tests/converge.sh` for both
   playbooks.
