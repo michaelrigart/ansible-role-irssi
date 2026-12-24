@@ -1,10 +1,10 @@
 # Modernize the irssi role: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan
-> task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this
+> plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** the role runs cleanly on ansible-core 2.21, Ubuntu 24.04 and Debian 13, and CI proves it on
-every PR.
+**Goal:** the role runs cleanly on ansible-core 2.21, Ubuntu 24.04 and Debian 13, and CI proves it
+on every PR.
 
 **Architecture:** two test playbooks and two small scripts come first and fail on today's role. The
 role files are then rewritten until they pass, and the workflow runs the same scripts.
@@ -27,6 +27,8 @@ role files are then rewritten until they pass, and the workflow runs the same sc
 - `irssi_packages: []` on a host with its own packages: the step is skipped, no cache update (Task 1,
   step 5).
 - `irssi_packages` as a nested list: installed as if flat (Task 1, `tests/full.yml`).
+- An entry marked `skipped: true` in one of the three nested lists: passed over (Task 1,
+  `tests/full.yml`).
 - A playbook that notifies the old handler name `irssi_restart_bitlbee`: bitlbee restarts (Task 1,
   step 5).
 - A checkout folder that is not called `ansible-role-irssi`: the tests use this checkout, and lint
@@ -65,14 +67,18 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
     recap says `changed=0`.
   - `tests/test.yml`: `role: irssi`, no variables. `post_tasks` gather `package_facts` and assert
     that `irssi` and `irssi-scripts` are in `ansible_facts.packages`.
-  - `tests/full.yml`: `irssi_packages: [[irssi, irssi-scripts], bitlbee]`; directories `.irssi`
-    `0700`, `.irssi/scripts` `0755` and `.irssi/scripts/autorun` `0755` under `/home/tester`; files
-    `config` `0640` and `scripts/hello.pl` `0644` under `/home/tester/.irssi`; autorun file
-    `hello.pl`; `irssi_bitlbee_config: bitlbee.conf`. `post_tasks` assert:
+  - `tests/full.yml`: `irssi_packages: [irssi, [irssi-scripts, bitlbee]]`, so that bitlbee, which
+    the default run does not install, sits in the nested part; directories `.irssi` `0700`,
+    `.irssi/scripts` `0755` and `.irssi/scripts/autorun` `0755` under `/home/tester`; files `config`
+    `0640` and `scripts/hello.pl` `0644` under `/home/tester/.irssi`; autorun file `hello.pl`;
+    `irssi_bitlbee_config: bitlbee.conf`. The three nested lists also hold a `skipped: true` entry.
+    `post_tasks` assert:
     - the three packages are installed;
-    - `/home/tester/.irssi` is `tester:tester` `0700`;
-    - `/home/tester/.irssi/config` is `tester:tester` `0640` and `/etc/bitlbee/bitlbee.conf` is
-      `root:bitlbee` `0640`, each with the SHA-1 of its file in `tests/files/`;
+    - `/home/tester/.irssi` is `tester:tester` `0700`, the other two directories `tester:tester`
+      `0755`;
+    - `/home/tester/.irssi/config` is `tester:tester` `0640`, `/home/tester/.irssi/scripts/hello.pl`
+      is `tester:tester` `0644` and `/etc/bitlbee/bitlbee.conf` is `root:bitlbee` `0640`, each a
+      regular file with the SHA-1 of its file in `tests/files/`;
     - `/home/tester/.irssi/scripts/autorun/hello.pl` is a link to
       `/home/tester/.irssi/scripts/hello.pl`.
   - `tests/files/bitlbee.conf` is a valid config: `[settings]` with `User = bitlbee` and
@@ -80,17 +86,18 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
 - [ ] **Step 2: See them fail on today's role,** both playbooks on both images. Expected: exit code
   not 0, with `src option requires state to be 'link' or 'hard'`.
 - [ ] **Step 3: Rewrite the role** as the spec's Tasks and Metadata sections say.
-  - Package step: `name: "{{ [irssi_packages] | flatten }}"`, with
-    `when: [irssi_packages] | flatten | length > 0`; cache settings unchanged.
-  - Loops: `loop: "{{ <variable> | subelements('<key>') }}"`, labelled with the destination path.
+  - Package step: `name: "{{ [irssi_packages] | flatten }}"`, with the quoted condition
+    `when: "[irssi_packages] | flatten | length > 0"`; cache settings unchanged.
+  - Loops: `loop: "{{ query('ansible.builtin.subelements', <variable>, '<key>') }}"`, labelled with
+    the destination path.
   - Bitlbee step: `when: irssi_bitlbee_config | length > 0`, `notify: Restart bitlbee`.
   - Handler: `name: Restart bitlbee`, `listen: irssi_restart_bitlbee`.
   - `defaults/main.yml` gains `irssi_bitlbee_config: ""`.
   - `.ansible-lint`: `profile: production` and `offline: true`.
 - [ ] **Step 4: See them pass,** both playbooks on both images. Expected: exit code 0 and
   `changed=0` in the second recap.
-- [ ] **Step 5: Check by hand, once, in a container:** `irssi_packages: []` shows the package step as
-  skipped; a task that notifies `irssi_restart_bitlbee` runs the handler; in a Debian 13 container
+- [ ] **Step 5: Check by hand, once, in a container:** `irssi_packages: []` shows the package step
+  as skipped; a task that notifies `irssi_restart_bitlbee` runs the handler; in a Debian 13 container
   with systemd, `tests/converge.sh tests/full.yml` passes and `systemctl is-active bitlbee` says
   `active`.
 - [ ] **Step 6: Lint.** `tests/strict.sh ansible-playbook -i tests/inventory --syntax-check
@@ -98,6 +105,7 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
   0 warnings.
 - [ ] **Step 7: Prove that the checks can fail,** restoring each change afterwards:
   - the bitlbee step only sets owner and mode: `tests/full.yml` fails on the checksum;
+  - the package step drops the nested part: `tests/full.yml` fails on bitlbee;
   - `irssi_packages` defaults to `[]`: `tests/test.yml` fails on the missing package;
   - a task with `changed_when: true`: `tests/converge.sh` fails on the second run;
   - `tests/strict.sh echo '[DEPRECATION WARNING]: x'` exits 1.

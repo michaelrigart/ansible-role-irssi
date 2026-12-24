@@ -69,8 +69,9 @@ Measured on 2026-12-24 with ansible-core 2.21, in Ubuntu 24.04 and Debian 13 con
   start with a capital.
 - Packages install in one `apt` call instead of one per package. It accepts what the loop accepted:
   a list, a nested list or a single name. An empty list still skips the step, cache update included.
-- `with_subelements` becomes `loop` with the `subelements` filter, with a label so the output shows
-  the path instead of the whole item. The shape of the variables does not change.
+- `with_subelements` becomes `loop` over the same `subelements` lookup, called with `query`, with a
+  label so the output shows the path instead of the whole item. The shape of the variables does not
+  change.
 - The bitlbee step becomes `ansible.builtin.copy` with `src: "{{ irssi_bitlbee_config }}"` to
   `/etc/bitlbee/bitlbee.conf`, owner `root`, group `bitlbee`, mode `0640`, only when the variable is
   not empty. It notifies the restart handler, which is now named "Restart bitlbee" and still listens
@@ -145,3 +146,11 @@ The versions of ansible-core and ansible-lint are set once, at the top of the wo
 - **ansible-core 2.21.3 can print a `CryptographyDeprecationWarning`** from one of its own Python
   libraries. It is not about the role, so the checks look only for Ansible's own
   `[DEPRECATION WARNING]`.
+
+## Decisions made without you
+
+1. **How the nested loops are written.** The signed text used the `subelements` filter. Review of the
+   plan showed that it fails on a list entry marked `skipped: true`, which the role accepts today.
+   Options: the filter plus an extra condition, keeping `with_subelements`, or `loop` over the same
+   lookup through `query`. Taken: `query`, because it behaves exactly as now. To reverse it, change
+   the three `loop` lines in `tasks/main.yml`.
