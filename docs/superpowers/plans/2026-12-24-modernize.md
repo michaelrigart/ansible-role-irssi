@@ -1,5 +1,7 @@
 # Modernize the irssi role: implementation plan
 
+**Status:** Completed on 2026-12-24. Do not run it again.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this
 > plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -61,7 +63,7 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
   repository root; both playbooks run against `tests/inventory`; `tests/full.yml` needs the user
   `tester`.
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - `tests/inventory`: `localhost ansible_connection=local`.
   - `tests/converge.sh` runs the playbook twice through `tests/strict.sh` and fails unless the second
     recap says `changed=0`.
@@ -83,9 +85,9 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
       `/home/tester/.irssi/scripts/hello.pl`.
   - `tests/files/bitlbee.conf` is a valid config: `[settings]` with `User = bitlbee` and
     `RunMode = ForkDaemon`, and an empty `[defaults]`.
-- [ ] **Step 2: See them fail on today's role,** both playbooks on both images. Expected: exit code
+- [x] **Step 2: See them fail on today's role,** both playbooks on both images. Expected: exit code
   not 0, with `src option requires state to be 'link' or 'hard'`.
-- [ ] **Step 3: Rewrite the role** as the spec's Tasks and Metadata sections say.
+- [x] **Step 3: Rewrite the role** as the spec's Tasks and Metadata sections say.
   - Package step: `name: "{{ [irssi_packages] | flatten }}"`, with the quoted condition
     `when: "[irssi_packages] | flatten | length > 0"`; cache settings unchanged.
   - Loops: `loop: "{{ query('ansible.builtin.subelements', <variable>, '<key>') }}"`, labelled with
@@ -94,22 +96,22 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
   - Handler: `name: Restart bitlbee`, `listen: irssi_restart_bitlbee`.
   - `defaults/main.yml` gains `irssi_bitlbee_config: ""`.
   - `.ansible-lint`: `profile: production` and `offline: true`.
-- [ ] **Step 4: See them pass,** both playbooks on both images. Expected: exit code 0 and
+- [x] **Step 4: See them pass,** both playbooks on both images. Expected: exit code 0 and
   `changed=0` in the second recap.
-- [ ] **Step 5: Check by hand, once, in a container:** `irssi_packages: []` shows the package step
+- [x] **Step 5: Check by hand, once, in a container:** `irssi_packages: []` shows the package step
   as skipped; a task that notifies `irssi_restart_bitlbee` runs the handler; in a Debian 13 container
   with systemd, `tests/converge.sh tests/full.yml` passes and `systemctl is-active bitlbee` says
   `active`.
-- [ ] **Step 6: Lint.** `tests/strict.sh ansible-playbook -i tests/inventory --syntax-check
+- [x] **Step 6: Lint.** `tests/strict.sh ansible-playbook -i tests/inventory --syntax-check
   tests/test.yml tests/full.yml` and `tests/strict.sh ansible-lint` both exit 0, with 0 failures and
   0 warnings.
-- [ ] **Step 7: Prove that the checks can fail,** restoring each change afterwards:
+- [x] **Step 7: Prove that the checks can fail,** restoring each change afterwards:
   - the bitlbee step only sets owner and mode: `tests/full.yml` fails on the checksum;
   - the package step drops the nested part: `tests/full.yml` fails on bitlbee;
   - `irssi_packages` defaults to `[]`: `tests/test.yml` fails on the missing package;
   - a task with `changed_when: true`: `tests/converge.sh` fails on the second run;
   - `tests/strict.sh echo '[DEPRECATION WARNING]: x'` exits 1.
-- [ ] **Step 8: Commit** as `Make the role run on current Ansible, Ubuntu and Debian`, with the
+- [x] **Step 8: Commit** as `Make the role run on current Ansible, Ubuntu and Debian`, with the
   trailer `Bug-introduced-by: 10ccf25` (full commit id) for the bitlbee step.
 
 ### Task 2: Workflow
@@ -119,7 +121,7 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
 **Files:**
 - Create: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Write the workflow** as the spec's Workflow section says: `on: pull_request`,
+- [x] **Step 1: Write the workflow** as the spec's Workflow section says: `on: pull_request`,
   `permissions: contents: read`, the two versions in a top-level `env`, `shell: bash` as the default,
   both jobs on `ubuntu-24.04`.
   - `lint`: check out, install both packages in a virtual environment, then the two commands of
@@ -128,11 +130,11 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
     `container: ${{ matrix.image }}`; install `python3-venv` and `python3-apt`, check out, install
     ansible-core in a virtual environment, `useradd --create-home tester`, then
     `tests/converge.sh` for `tests/test.yml` and for `tests/full.yml`, each in its own step.
-- [ ] **Step 2: Lint again.** `ansible-lint` still reports 0 failures and 0 warnings with the
+- [x] **Step 2: Lint again.** `ansible-lint` still reports 0 failures and 0 warnings with the
   workflow in place.
-- [ ] **Step 3: Run the converge steps locally** in fresh `ubuntu:24.04` and `debian:13` containers,
+- [x] **Step 3: Run the converge steps locally** in fresh `ubuntu:24.04` and `debian:13` containers,
   with the workflow's own commands. Expected: exit code 0.
-- [ ] **Step 4: Commit** as `Run syntax check, lint and the role itself on every PR`.
+- [x] **Step 4: Commit** as `Run syntax check, lint and the role itself on every PR`.
 
 ### Task 3: README
 
@@ -141,17 +143,17 @@ Built once from a scratch Dockerfile outside the repository, for `ubuntu:24.04` 
 **Files:**
 - Modify: `README.md`
 
-- [ ] **Step 1: Update the README.** Add a Requirements section (Ubuntu 24.04, Debian 13,
+- [x] **Step 1: Update the README.** Add a Requirements section (Ubuntu 24.04, Debian 13,
   ansible-core 2.21 or newer); describe `irssi_bitlbee_config` with an example that also adds
   `bitlbee` to `irssi_packages`; add an "Upgrading" section with the spec's two visible changes; add
   a Tests section with the two commands of Task 1, step 6 and `tests/converge.sh`.
-- [ ] **Step 2: Check it.** Every variable in `defaults/main.yml` is in the README and the other way
+- [x] **Step 2: Check it.** Every variable in `defaults/main.yml` is in the README and the other way
   round.
-- [ ] **Step 3: Commit** as `Document supported versions and the bitlbee variable`.
+- [x] **Step 3: Commit** as `Document supported versions and the bitlbee variable`.
 
 ### Finish
 
 **Depends on:** Tasks 1 to 3
 
-- [ ] Set the spec's `**Status:**` to `Implemented` with the PR reference, in the last commit.
+- [x] Set the spec's `**Status:**` to `Implemented` with the PR reference, in the last commit.
 - [ ] After the PR is open: the workflow is green on it, which is the spec's done-when item 3.

@@ -1,7 +1,7 @@
 # Modernize the irssi role
 
 **Date:** 2026-12-24
-**Status:** In progress
+**Status:** Implemented in <https://github.com/michaelrigart/ansible-role-irssi/pull/1>
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations"
 **Size:** about 170 lines of non-test code, added plus deleted: `tasks/main.yml` (about 90),
 `.github/workflows/ci.yml` (about 45), `meta`, `defaults`, `handlers` and `.ansible-lint` (about
