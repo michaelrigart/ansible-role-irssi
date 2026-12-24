@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michael, 2026-12-24: "I follow your recommendations"
 **Size:** about 170 lines of non-test code, added plus deleted: `tasks/main.yml` (about 90),
 `.github/workflows/ci.yml` (about 45), `meta`, `defaults`, `handlers` and `.ansible-lint` (about
 35). Based on a throwaway prototype of the role that passed the checks below.
@@ -67,8 +67,8 @@ Measured on 2026-12-24 with ansible-core 2.21, in Ubuntu 24.04 and Debian 13 con
 
 - Modules get their full names (`ansible.builtin.*`), booleans become `true`/`false`, task names
   start with a capital.
-- Packages install in one `apt` call instead of one per package. It accepts what the loop accepted: a
-  list, a nested list or a single name. An empty list still skips the step, cache update included.
+- Packages install in one `apt` call instead of one per package. It accepts what the loop accepted:
+  a list, a nested list or a single name. An empty list still skips the step, cache update included.
 - `with_subelements` becomes `loop` with the `subelements` filter, with a label so the output shows
   the path instead of the whole item. The shape of the variables does not change.
 - The bitlbee step becomes `ansible.builtin.copy` with `src: "{{ irssi_bitlbee_config }}"` to
