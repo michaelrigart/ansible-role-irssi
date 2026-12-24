@@ -33,7 +33,7 @@
       - base_path: /home/tester/.irssi/scripts
         files:
           - hello.pl
-    irssi_bitlbee_config: bitlbee.conf
+    irssi_bitlbee_config: bitlbee-tester.conf
   roles:
     - role: irssi
   post_tasks:
@@ -87,7 +87,7 @@
           group: tester
           mode: "0644"
         - path: /etc/bitlbee/bitlbee.conf
-          source: bitlbee.conf
+          source: bitlbee-tester.conf
           owner: root
           group: bitlbee
           mode: "0640"
