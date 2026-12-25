@@ -94,15 +94,18 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
   `michaelrigart`, no error.
 - [ ] **Step 4:** `tests/lint.sh` passes.
 - [ ] **Step 5:** Commit: `Run the standard CI and publish from a version tag`
+- [ ] **Step 6:** Right before the final review, fetch aliases and compare the four copied files again. If
+  one differs: copy it, repeat `tests/lint.sh` and `tests/run.sh` for both images, and commit.
 
 ## Task 4: On GitHub
 
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
-- [ ] **Step 1:** Compare the four copied files with aliases again; copy them again if they changed.
-- [ ] **Step 2:** Push the branch and open the PR with the table below, on hold until aliases `v1.0.0` is
-  published and the shared files still match. `lint`, both `role` jobs and `ci` are green; `publish` is
-  skipped.
+- [ ] **Step 1:** Push the reviewed head and open the PR with the table below, on hold until aliases
+  `v1.0.0` is published and the shared files still match. `lint`, both `role` jobs and `ci` are green;
+  `publish` is skipped.
+- [ ] **Step 2:** When the hold's wait ends, compare the four files with `main` of aliases. If one differs:
+  Task 3 Step 6, a new review of the whole branch, and only then a push. The hold stays until then.
 
 ## Old and new
 
