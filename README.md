@@ -70,7 +70,7 @@ Example Playbook
 ```yaml
     - hosts: servers
       roles:
-         - { role: MichaelRigart.irssi, become: true }
+         - { role: michaelrigart.irssi, become: true }
 ```
 
 Upgrading
@@ -84,18 +84,13 @@ Tests
 -----
 
 ```sh
-tests/strict.sh ansible-playbook -i tests/inventory --syntax-check tests/test.yml tests/full.yml
-tests/strict.sh ansible-lint
+pip install -r tests/requirements.txt
+tests/lint.sh
+tests/run.sh debian:13
 ```
 
-`tests/converge.sh` runs a playbook twice and fails when the second run changes something. It installs
-packages on the machine it runs on, so use a throwaway container, as root. `tests/full.yml` needs a
-user named `tester`.
-
-```sh
-tests/converge.sh tests/test.yml
-tests/converge.sh tests/full.yml
-```
+`tests/run.sh` needs Docker. It runs both playbooks twice in a fresh container of the image and fails when a
+second run changes something.
 
 License
 -------
