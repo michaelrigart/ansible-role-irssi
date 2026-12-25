@@ -21,9 +21,8 @@ useradd --create-home tester
 
 for playbook in tests/test.yml tests/full.yml; do
   apply "$playbook" || fail "the first run of $playbook failed"
-  second_run=$(apply "$playbook") || fail "the second run of $playbook failed"
-  echo "$second_run"
-  grep -q '^localhost .* changed=0 ' <<<"$second_run" || fail "the second run of $playbook changed something"
+  apply "$playbook" | tee /tmp/second_run.log || fail "the second run of $playbook failed"
+  grep -q '^localhost .* changed=0 ' /tmp/second_run.log || fail "the second run of $playbook changed something"
 done
 
 if grep -qF '[DEPRECATION WARNING]' "$log"; then
