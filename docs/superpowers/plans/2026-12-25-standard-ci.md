@@ -10,10 +10,10 @@ container on the host, and `cases.sh` holds what runs inside it.
 
 **Tech stack:** GitHub Actions, bash, Docker, ansible-core 2.21.7, ansible-lint 26.11.1.
 
-**Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/feat/standard-ci/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
+**Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 step 6, signed in `609a894b6ab9e0be755699931f11b58093425dab` of `michaelrigart/ansible-role-aliases`
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 ## What is special here
 
@@ -47,11 +47,11 @@ step 6, signed in `609a894b6ab9e0be755699931f11b58093425dab` of `michaelrigart/a
 
 **Files:** replace `.ansible-lint`; create `tests/lint.sh`, `tests/requirements.txt`
 
-- [ ] **Step 1:** Copy the three files from aliases, with the mode `100755` for `lint.sh`.
-- [ ] **Step 2:** `tests/lint.sh` exits 0 with both playbooks in its output and
+- [x] **Step 1:** Copy the three files from aliases, with the mode `100755` for `lint.sh`.
+- [x] **Step 2:** `tests/lint.sh` exits 0 with both playbooks in its output and
   `Profile 'production' was required, and it passed`. With an unknown play key in `tests/full.yml` it
   exits non-zero; restore it.
-- [ ] **Step 3:** Commit: `Lint with the shared settings`
+- [x] **Step 3:** Commit: `Lint with the shared settings`
 
 ## Task 2: One entry point for the tests
 
@@ -62,22 +62,19 @@ step 6, signed in `609a894b6ab9e0be755699931f11b58093425dab` of `michaelrigart/a
 **Interfaces:** `tests/run.sh <image>` runs on the host and exits 0 only when every check passes in a fresh
 container of that image. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [ ] **Step 1:** Write `tests/run.sh` as in aliases, and name the container `ansible-role-irssi-$$`.
-- [ ] **Step 2:** Write `tests/cases.sh`. It installs `python3-apt` and `python3-venv`, then `ansible-core`
+- [x] **Step 1:** Write `tests/run.sh` as in aliases, and name the container `ansible-role-irssi-$$`.
+- [x] **Step 2:** Write `tests/cases.sh`. It installs `python3-apt` and `python3-venv`, then `ansible-core`
   at the version of `tests/requirements.txt` in `/tmp/venv`, and creates the user `tester`. For
   `tests/test.yml` and then `tests/full.yml` it runs the playbook twice and fails unless both runs pass
   and the second has `changed=0`. It fails when any of the four runs printed `[DEPRECATION WARNING]`.
   It ends with `PASS`.
-- [ ] **Step 3:** `tests/run.sh` for `ubuntu:24.04` and for `debian:13`: `PASS`, exit 0, and `git status`
-  shows nothing new.
-- [ ] **Step 4:** Break one thing at a time and restore it; `tests/run.sh debian:13` exits non-zero each
-  time:
-  - in `tests/full.yml`, expect mode `0600` for `/home/tester/.irssi/config`;
-  - in `tests/full.yml`, a `post_tasks` command with `changed_when: true`: the message names the second
-    run of `tests/full.yml`;
-  - in `tests/test.yml`, a `post_tasks` debug that prints `[DEPRECATION WARNING]`: the message names the
-    warning.
-- [ ] **Step 5:** Commit: `Start the role's tests from the host`
+- [x] **Step 3:** `bash -n` accepts both scripts, and `tests/run.sh` without an image prints the usage and
+  exits 1. The role's own tests run on GitHub (Task 4), not on the machine the line works on.
+- [x] **Step 4:** Run `cases.sh` without a container: a scratch copy without its installs, with a stand-in for
+  `ansible-playbook`. It exits 0 with `PASS` when all is well, and 1 with its own message when one of the
+  four runs fails, when a second run reports a change, and when one of the four prints
+  `[DEPRECATION WARNING]`.
+- [x] **Step 5:** Commit: `Start the role's tests from the host`
 
 ## Task 3: The workflow and the README
 
@@ -85,17 +82,17 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
 
 **Files:** replace `.github/workflows/ci.yml`; modify `README.md`
 
-- [ ] **Step 1:** Copy `ci.yml` from aliases. `git hash-object` gives the same id for it and the files of
+- [x] **Step 1:** Copy `ci.yml` from aliases. `git hash-object` gives the same id for it and the files of
   Task 1 in both repositories.
-- [ ] **Step 2:** README: the example uses `michaelrigart.irssi`, and Tests names
+- [x] **Step 2:** README: the example uses `michaelrigart.irssi`, and Tests names
   `pip install -r tests/requirements.txt`, `tests/lint.sh` and `tests/run.sh debian:13`, which needs
   Docker. `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`.
-- [ ] **Step 3:** Galaxy's importer 0.4.45, in scratch, loads the role: name `irssi`, namespace
+- [x] **Step 3:** Galaxy's importer 0.4.45, in scratch, loads the role: name `irssi`, namespace
   `michaelrigart`, no error.
-- [ ] **Step 4:** `tests/lint.sh` passes.
-- [ ] **Step 5:** Commit: `Run the standard CI and publish from a version tag`
-- [ ] **Step 6:** Right before the final review, fetch aliases and compare the four copied files again. If
-  one differs: copy it, repeat `tests/lint.sh` and `tests/run.sh` for both images, and commit.
+- [x] **Step 4:** `tests/lint.sh` passes.
+- [x] **Step 5:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 6:** Right before the final review, fetch aliases and compare the four copied files again. If
+  one differs: copy it, repeat `tests/lint.sh`, and commit.
 
 ## Task 4: On GitHub
 
@@ -104,7 +101,10 @@ container of that image. Without an image it prints `usage: tests/run.sh <image>
 - [ ] **Step 1:** Push the reviewed head and open the PR with the table below, on hold until aliases
   `v1.0.0` is published and the shared files still match. `lint`, both `role` jobs and `ci` are green;
   `publish` is skipped.
-- [ ] **Step 2:** When the hold's wait ends, compare the four files with `main` of aliases. If one differs:
+- [ ] **Step 2:** Push one commit in which `tests/full.yml` expects mode `0600` for
+  `/home/tester/.irssi/config`. Both `role` jobs and `ci` must turn red. Then put the branch back on the
+  reviewed head with `--force-with-lease`, and wait for green.
+- [ ] **Step 3:** When the hold's wait ends, compare the four files with `main` of aliases. If one differs:
   Task 3 Step 6, a new review of the whole branch, and only then a push. The hold stays until then.
 
 ## Old and new
